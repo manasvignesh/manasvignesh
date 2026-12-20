@@ -46,12 +46,30 @@ def hero():
     o += f'<path d="{brush([(150,388),(340,376),(580,372)], 15, rng, .2)}" fill="{CREAM}"/><path d="{brush([(270,408),(400,399),(530,397)], 8, rng, .2)}" fill="{ORANGE}"/></g>'
     o += f'<path transform="translate(528 92)" d="M0 10L14 -32L20 -28ZM16 22L50 -10L54 -3ZM22 36L64 26L64 33Z" fill="{CREAM}"/>'
     o += "".join(pine(x, b, h, rng) for x, b, h in ((128, 500, 150), (24, 560, 290), (84, 574, 190), (1196, 566, 128), (1256, 580, 190), (1150, 576, 88)))
+    # top-right comic issue stamp
+    total_k = f"{DATA['total']:,}"
+    o += f'<g transform="translate(1038 22) rotate(3)"><path d="M8 6H214L204 54H-2Z" fill="{ORANGE}"/><path d="M2 0H208L198 48H-8Z" fill="{INK}" stroke="{CREAM}" stroke-width="3"/>'
+    o += text(100, 21, f"ISSUE #26 · {total_k} COMMITS", 13, MINT, 800, "middle") + text(100, 39, f"{DATA.get('original_repos', 45)} ORIGINAL REPOS SHIPPED", 11.5, CREAM, 700, "middle") + "</g>"
     # labels
     tags = [label(0, 0, s, c, 60+i, 20) for i, (s, c) in enumerate((("DEVELOPER", ORANGE), ("AI BUILDER", MINT), ("GAME DEV", ORANGE), ("OPEN SOURCE", GLACIER)))]
     x = (W-sum(w+22 for _, w in tags)+22)/2
     for m, w in tags: o += f'<g transform="translate({f(x)} 516)">{m}</g>'; x += w+22
+    # subtle falling snow in hero
+    for i in range(18):
+        T = rng.choice((4.5, 6.0, 7.5)); sx = rng.uniform(30, W-30); dx = rng.uniform(-35, -10)
+        o += f'<circle r="{f(rng.uniform(1.2, 2.4))}" cx="{f(sx)}" cy="-6" fill="#fff" opacity=".65"><animateTransform attributeName="transform" type="translate" values="0 0;{f(dx)} {H+12}" dur="{T:.2f}s" begin="-{rng.uniform(0, T):.2f}s" repeatCount="indefinite"/></circle>'
     save("hero.svg", W, H, o, "Manas Vignesh Varma. Code the Downhill. Developer, AI builder, game dev, open source.",
          "@keyframes b{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}.b{animation:b 3.2s ease-in-out infinite}" + CALM)
+
+def week_stats():
+    days = [d for w in DATA["weeks"] for d in w]
+    active = sum(1 for d in days if d[2] > 0)
+    best = max(days, key=lambda d: d[2]) if days else ["", 0, 0, 0]
+    best_streak = cur = 0
+    for d in days:
+        if d[2] > 0: cur += 1; best_streak = max(best_streak, cur)
+        else: cur = 0
+    return active, best[2], best[0], best_streak
 
 # ------------------------------------------------------------------ contribution slope
 GX, GY, PITCH, CELL = 84, 152, 17.2, 14.2
@@ -96,7 +114,8 @@ def slope(name, moving=True):
     grid = [(GX+i*PITCH, GY+d[1]*PITCH, d[3]) for i, wk in enumerate(weeks) for d in wk]
     o += "".join(f'<use href="#c" x="{f(x)}" y="{f(y)}" fill="{LEVEL[l]}"/>' for x, y, l in grid)
     by = GY+7*PITCH+28
-    o += f'<text x="{GX}" y="{f(by)}" font-family="{SANS}" font-size="16" fill="{CREAM}"><tspan font-size="22" font-weight="800" fill="{MINT}">{DATA["total"]:,}</tspan> contributions in the last year</text>'
+    active, peak, _, streak = week_stats()
+    o += f'<text x="{GX}" y="{f(by)}" font-family="{SANS}" font-size="15.5" fill="{CREAM}"><tspan font-size="22" font-weight="800" fill="{MINT}">{DATA["total"]:,}</tspan> contributions · <tspan font-weight="700" fill="{ORANGE}">{active}</tspan> active days · <tspan font-weight="700" fill="{GLACIER}">{peak}</tspan> peak day · <tspan font-weight="700" fill="{MINT}">{streak}d</tspan> streak</text>'
     o += text(836, f(by), "Less", 14, CREAM, 500, "end") + "".join(f'<use href="#c" x="{846+i*19}" y="{f(by-12)}" fill="{c}"/>' for i, c in enumerate(LEVEL)) + text(946, f(by), "More", 14, CREAM)
     edge = f'</g><path d="{frame}" fill="none" stroke="{CREAM}" stroke-width="4" stroke-linejoin="round"/>'
     n = round(D/STEP); S = [line_at(min(i*STEP, RUN)) for i in range(n+1)]
@@ -215,11 +234,11 @@ def art_beenhere(W, H, rng):
     o += pin(96, 142, GLACIER) + pin(300, 120, ORANGE) + pin(252, 254, MINT)
     return o + f'<g transform="translate(168 204)"><circle r="50" fill="{INK}" stroke="{CREAM}" stroke-width="5"/><circle r="40" fill="{DEEP}"/><path d="M0-34V-28M0 28V34M-34 0H-28M28 0H34" stroke="{CREAM}" stroke-width="4"/><g transform="rotate(38)"><path d="M0-33L9 0H-9Z" fill="{ORANGE}" {S_}/><path d="M0 33L9 0H-9Z" fill="{ICE}" {S_}/></g><circle r="5" fill="{CREAM}"/></g>'
 
-PANELS = [("pen-fight", "PEN FIGHT", art_pen, BLUE), ("manas", "MANAS", art_manas, DEEP), ("vaak", "VAAK", art_vaak, "#123A78"),
-          ("pralaya", "PRALAYA", art_pralaya, DEEP), ("jugaad", "JUGAAD", art_jugaad, "#16456B"), ("beenhere", "BEENHERE", art_beenhere, DEEP)]
+PANELS = [("pen-fight", "PEN FIGHT", "ANDROID + ROBLOX", art_pen, BLUE), ("manas", "MANAS", "MULTI-AGENT AI", art_manas, DEEP), ("vaak", "VAAK", "LIVE CAPTIONS", art_vaak, "#123A78"),
+          ("pralaya", "PRALAYA", "PIXEL ADVENTURE", art_pralaya, DEEP), ("jugaad", "JUGAAD", "GODOT PHYSICS", art_jugaad, "#16456B"), ("beenhere", "BEENHERE", "AGENT SKILL", art_beenhere, DEEP)]
 
 def panels():
-    for i, (name, title, art, bg) in enumerate(PANELS):
+    for i, (name, title, tag, art, bg) in enumerate(PANELS):
         c = i % 3; W = (353.6, 343.2, 343.2)[c]; H = 312; rng = random.Random(70+i); s = 13
         # neighbours lean the same way, so the gutters read as slanted comic panel breaks
         x0, x1 = (16 if c == 0 else 8), (W-16 if c == 2 else W-8)
@@ -227,6 +246,8 @@ def panels():
         o = f'<defs><clipPath id="k"><path d="{poly(q)}"/></clipPath></defs><rect width="{W}" height="{H}" fill="{INK}"/><g clip-path="url(#k)"><rect width="{W}" height="{H}" fill="{bg}"/>{art(W, H, rng)}</g><path d="{poly(q)}" fill="none" stroke="{CREAM}" stroke-width="4.5" stroke-linejoin="round"/>'
         d, w = letter(title, 32, .19, 80+i); x = q[0][0]+4
         o += f'<g transform="rotate(-4 {f(x)} 40)"><path d="M{f(x+6)} 20H{f(x+w+42)}L{f(x+w+26)} 72H{f(x-4)}Z" fill="{ORANGE}"/><path d="M{f(x+2)} 14H{f(x+w+36)}L{f(x+w+20)} 66H{f(x-8)}Z" fill="{CREAM}" stroke="{INK}" stroke-width="3"/><path transform="translate({f(x+12)} 24)" d="{d}" fill="{INK}"/></g>'
+        tw = len(tag)*8.6+26; tx = W-tw-22
+        o += f'<g transform="translate({f(tx)} 270)"><path d="M8 0H{f(tw)}L{f(tw-8)} 26H0Z" fill="{INK}" stroke="{MINT}" stroke-width="2.5"/>' + text(tw/2, 17.5, tag, 11.5, MINT, 800, "middle") + "</g>"
         save(f"projects/{name}.svg", W, H, o, f"{title.title()} comic panel")
 
 # ------------------------------------------------------------------ tech stack and footer
@@ -257,7 +278,39 @@ def footer():
     o += f'<g transform="translate(150 62) rotate(-4) scale({560/w:.3f})">{stamp(d, CREAM, "#A8330A", 4, 4, 9)}</g><path d="{brush([(330,112),(520,98),(700,88)], 8, rng, .25)}" fill="{ORANGE}"/><path d="{flecks(0, 0, W, 260, 70, rng, 1, 3.5)}" fill="#fff"/>'
     save("footer.svg", W, H, o, "See you at the bottom. The snowboarder rides home past a lodge at sunset.", "@keyframes s{0%,100%{transform:translate(0,0)}50%{transform:translate(6px,-6px)}}.s{animation:s 5s ease-in-out infinite}" + CALM)
 
+def telemetry():
+    W, H = 1040, 144; rng = random.Random(21)
+    active, peak, peak_date, streak = week_stats()
+    cards = [
+        ("COMMITS", f"{DATA['total']:,}", "LAST 12 MONTHS", MINT, ORANGE),
+        ("SHIPPED", f"{DATA.get('original_repos', 45)}", f"{DATA.get('public_repos', 51)} PUBLIC REPOS", ORANGE, MINT),
+        ("PEAK DAY", f"{peak}", f"ON {peak_date}" if peak_date else "SINGLE DAY HIGH", GLACIER, CREAM),
+        ("BEST RUN", f"{streak}D", f"{active} ACTIVE DAYS", MINT, GLACIER),
+    ]
+    o = f'<rect width="{W}" height="{H}" fill="{INK}"/>' + halftone(0, 0, W, H, 10, lambda x, y: (y-10)/150, BLUE, .5)
+    for i, (lbl, val, sub, c, c2) in enumerate(cards):
+        x = 24 + i * 250
+        o += f'<g transform="translate({x} 14)"><path d="M16 6H242L230 116H4Z" fill="{c}"/><path d="M10 0H236L224 110H-2Z" fill="#0D1640" stroke="{CREAM}" stroke-width="3"/>'
+        d, w = letter(val, 40, .2, 100+i)
+        o += f'<g transform="translate(22 34) scale({min(1.0, 150/max(w,1)):.3f})">{stamp(d, CREAM, BLUE, 3, 3)}</g>'
+        o += text(22, 24, lbl, 12.5, c, 800) + text(20, 96, sub, 12, c2, 700) + "</g>"
+    save("telemetry.svg", W, H, o, f"Stats: {DATA['total']} commits, {DATA.get('original_repos', 45)} original repos, {peak} peak day commits, {streak} day streak.")
+
+def follow_cta():
+    W, H = 1040, 112; rng = random.Random(22)
+    o = f'<rect width="{W}" height="{H}" fill="{INK}"/>' + halftone(0, 0, W, H, 9, lambda x, y: (x-120)/920, BLUE, .75)
+    o += f'<path d="M18 12H1026L1014 100H6Z" fill="#0D1640" stroke="{ORANGE}" stroke-width="4"/>'
+    d, w = letter("FOLLOW THE RUN", 32, .19, 44)
+    o += f'<g transform="translate(40 24) scale({min(1.0, 440/max(w,1)):.3f})">{stamp(d, CREAM, BLUE, 3, 3)}</g>'
+    o += text(42, 82, "GAMES, MULTI-AGENT AI & OPEN-SOURCE TOOLS — DAILY SHIPS ON THE SLOPE", 13.5, MINT, 700)
+    # clickable-looking comic CTA button
+    o += f'<g class="p" transform="translate(650 22)"><path d="M14 6H342L330 70H2Z" fill="{INK}"/><path d="M8 0H336L324 64H-4Z" fill="{ORANGE}" stroke="{CREAM}" stroke-width="3.5"/>'
+    o += text(166, 30, "+ FOLLOW @MANASVIGNESH", 18, INK, 900, "middle") + text(164, 50, "STAR REPOS & JOIN THE BUILD", 11.5, CREAM, 800, "middle") + "</g>"
+    o += rays(628, 54, -1, MINT)
+    save("follow-cta.svg", W, H, o, "Follow @manasvignesh on GitHub for games, multi-agent AI, and open-source tools.",
+         "@keyframes p{0%,100%{transform:translate(650px,22px)}50%{transform:translate(650px,19px)}}.p{animation:p 2.4s ease-in-out infinite}" + CALM)
+
 if __name__ == "__main__":
-    hero(); slope("contribution-slope.svg"); slope("contribution-slope-static.svg", False)
+    hero(); telemetry(); follow_cta(); slope("contribution-slope.svg"); slope("contribution-slope-static.svg", False)
     heading("heading-projects.svg", "FEATURED PROJECTS", 35, range_sides); panels()
     heading("heading-stack.svg", "TECH STACK", 36, lifts); stack(); footer()
